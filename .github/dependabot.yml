@@ -7,13 +7,12 @@ version: 2
 updates:
   - package-ecosystem: "maven"
     directory: "/"
+    cooldown:
+      default-days: 7
     schedule:
       interval: "weekly"
       day: "tuesday"
-    assignees: ["yrodiere"]
-    # We don't trigger Jenkins or GitHub Actions builds on pull requests from dependabot,
-    # so we can safely use a high limit here.
-    open-pull-requests-limit: 20
+    open-pull-requests-limit: 4
     groups:
       # This group combines all build-only dependencies. Published artifacts do not depend on them.
       # Grouping such dependencies will make Dependabot create PRs with a branch name
@@ -21,6 +20,7 @@ updates:
       # and with a title like `Bump the build-dependencies group with 8 updates` that we can easily
       # use for Hibernate Bot rules.
       build-dependencies:
+        update-types: [minor, patch]
         patterns:
           # Maven plugin patterns:
           - "*maven*plugin*"
