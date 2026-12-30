@@ -11,12 +11,14 @@ name: Hibernate Search GitHub Actions Build
 on:
   push:
     branches:
+      - '**'
       - '!3.*'
       - '!4.*'
       - '!5.*'
       - '!6.*'
+      # Dependency branches run the same matrix on their pull request.
       - '!dependabot/**'
-      - '**'
+      - '!maintenance/dependencies/**'
     tags:
       - '**'
   pull_request:
@@ -35,6 +37,9 @@ on:
 concurrency:
   group: "workflow = ${{ github.workflow }}, ref = ${{ github.event.ref }}, pr = ${{ github.event.pull_request.id }}"
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.repository != 'hibernate/hibernate-search' }}
+
+permissions:
+  contents: read
 
 defaults:
   run:
@@ -82,18 +87,20 @@ jobs:
       - name: Support longpaths on Windows
         if: "startsWith(matrix.os.runs-on, 'windows')"
         run: git config --global core.longpaths true
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Fetch the whole history to make sure that gitflow incremental builder
           # can find the base commit.
           fetch-depth: 0
+          persist-credentials: false
       - name: Set up Java ${{ matrix.os.java.version }}
-        uses: actions/setup-java@v1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
+          distribution: temurin
           java-version: ${{ matrix.os.java.version }}
       # https://github.com/actions/cache/blob/main/examples.md#java---maven
       - name: Cache local Maven repository
-        uses: actions/cache@v3
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
@@ -129,7 +136,7 @@ jobs:
             echo EOF
           } >> "$GITHUB_ENV"
       - name: Upload build reports (if build failed)
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() || cancelled() }}
         with:
           name: ${{ format('build-reports-{0}', matrix.os.name ) }}
